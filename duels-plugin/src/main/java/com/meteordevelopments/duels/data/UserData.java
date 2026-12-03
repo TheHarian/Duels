@@ -177,7 +177,7 @@ public class UserData implements User {
 
     public void addMatch(final MatchData matchData) {
         if (!matches.isEmpty() && matches.size() >= matchesToDisplay) {
-            matches.removeFirst();
+            matches.remove(0);
         }
 
         matches.add(matchData);

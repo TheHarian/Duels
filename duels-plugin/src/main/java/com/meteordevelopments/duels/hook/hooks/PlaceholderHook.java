@@ -15,7 +15,6 @@ import org.apache.commons.lang.time.DurationFormatUtils;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 
 import java.util.Locale;
 
@@ -29,18 +28,22 @@ public class PlaceholderHook extends PluginHook<DuelsPlugin> {
     }
 
     public class Placeholders extends PlaceholderExpansion {
+
+        @NotNull
         @Override
-        public @NonNull String getIdentifier() {
+        public String getIdentifier() {
             return "duels";
         }
 
+        @NotNull
         @Override
-        public @NonNull String getAuthor() {
+        public String getAuthor() {
             return "DUMBO";
         }
 
+        @NotNull
         @Override
-        public @NonNull String getVersion() {
+        public String getVersion() {
             return "1.0";
         }
 

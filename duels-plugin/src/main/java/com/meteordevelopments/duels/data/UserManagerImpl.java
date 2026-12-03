@@ -8,7 +8,6 @@ import com.meteordevelopments.duels.party.Party;
 import com.meteordevelopments.duels.util.*;
 import lombok.Getter;
 import com.meteordevelopments.duels.DuelsPlugin;
-import com.meteordevelopments.duels.Permissions;
 import com.meteordevelopments.duels.api.event.user.UserCreateEvent;
 import com.meteordevelopments.duels.api.kit.Kit;
 import com.meteordevelopments.duels.api.user.User;
@@ -35,7 +34,6 @@ import java.util.stream.Collectors;
 public class UserManagerImpl implements Loadable, Listener, UserManager {
 
     private static final Calendar GREGORIAN_CALENDAR = new GregorianCalendar();
-    private static final String ADMIN_UPDATE_MESSAGE = "&9[Duels] &bDuels &fv%s &7is now available for download! Download at: &c%s";
 
     private final DuelsPlugin plugin;
     private final Config config;
@@ -374,15 +372,6 @@ public class UserManagerImpl implements Loadable, Listener, UserManager {
     @EventHandler
     public void on(final PlayerJoinEvent event) {
         final Player player = event.getPlayer();
-
-        plugin.doSyncAfter(() -> {
-            if (plugin.getUpdateManager() != null) {
-                if (plugin.getUpdateManager().updateIsAvailable() && (player.isOp() || player.hasPermission(Permissions.ADMIN))) {
-                    player.sendMessage(StringUtil.color(String.format(ADMIN_UPDATE_MESSAGE, plugin.getUpdateManager().getLatestVersion(), plugin.getDescription().getWebsite())));
-                }
-            }
-        }, 5L);
-
         final UserData user = users.get(player.getUniqueId());
 
         if (user != null) {

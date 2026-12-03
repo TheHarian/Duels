@@ -182,10 +182,10 @@ public abstract class AbstractCommand<P extends JavaPlugin> implements TabComple
 
     protected enum MessageType {
 
-        PLAYER_ONLY("&cThis command can only be executed by a player!"),
+        PLAYER_ONLY("&cЭта команда доступна только игрокам!"),
         NO_PERMISSION("&cYou need the following permission: {0}"),
         SUB_COMMAND_INVALID("&c''{1}'' is not a valid sub command. Type /{0} for help."),
-        SUB_COMMAND_USAGE("&cUsage: /{0} {1} - {2}");
+        SUB_COMMAND_USAGE("&cИспользование команды: &a/{0} {1} - {2}");
 
         private final MessageFormat defaultMessage;
 

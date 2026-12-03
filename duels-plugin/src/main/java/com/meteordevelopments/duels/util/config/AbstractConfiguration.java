@@ -148,12 +148,12 @@ public abstract class AbstractConfiguration<P extends JavaPlugin> implements Loa
                             final List<List<String>> commentData = Lists.newArrayList(result);
 
                             if (!commentData.isEmpty()) {
-                                for (final String comment : commentData.getFirst()) {
+                                for (final String comment : commentData.get(0)) {
                                     writer.write(comment);
                                     writer.newLine();
                                 }
 
-                                commentData.removeFirst();
+                                commentData.remove(0);
                                 comments.replaceValues(key, commentData);
                             }
                         }

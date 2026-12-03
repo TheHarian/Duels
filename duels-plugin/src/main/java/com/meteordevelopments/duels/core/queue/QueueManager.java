@@ -293,8 +293,8 @@ public class QueueManager implements Loadable, DQueueManager, Listener {
                             final boolean matchStarted = duelManager.startMatch(firstPlayers, secondPlayers, setting, null, queue);
                             
                             if (matchStarted) {
-                                firstPlayers.forEach(p -> lang.sendMessage(p, "QUEUE.found-opponent", "name", secondPlayers.getFirst().getName(), "kit", kit, "bet_amount", queue.getBet()));
-                                secondPlayers.forEach(p -> lang.sendMessage(p, "QUEUE.found-opponent", "name", firstPlayers.getFirst().getName(), "kit", kit, "bet_amount", queue.getBet()));
+                                firstPlayers.forEach(p -> lang.sendMessage(p, "QUEUE.found-opponent", "name", secondPlayers.get(0).getName(), "kit", kit, "bet_amount", queue.getBet()));
+                                secondPlayers.forEach(p -> lang.sendMessage(p, "QUEUE.found-opponent", "name", firstPlayers.get(0).getName(), "kit", kit, "bet_amount", queue.getBet()));
                                 
                                 remove.addAll(firstGroup);
                                 remove.addAll(secondGroup);

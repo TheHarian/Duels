@@ -32,13 +32,11 @@ import com.meteordevelopments.duels.extension.ExtensionManager;
 import com.meteordevelopments.duels.hook.HookManager;
 import com.meteordevelopments.duels.inventories.InventoryManager;
 import com.meteordevelopments.duels.core.kit.KitManagerImpl;
-import com.meteordevelopments.duels.util.logging.LogManager;
 import com.meteordevelopments.duels.core.player.PlayerInfoManager;
 import com.meteordevelopments.duels.core.queue.QueueManager;
 import com.meteordevelopments.duels.core.queue.sign.QueueSignManagerImpl;
 import com.meteordevelopments.duels.core.request.RequestManager;
 import com.meteordevelopments.duels.setting.SettingsManager;
-import com.meteordevelopments.duels.shaded.bstats.Metrics;
 import com.meteordevelopments.duels.core.spectate.SpectateManagerImpl;
 import com.meteordevelopments.duels.core.teleport.Teleport;
 import com.meteordevelopments.duels.util.Log.LogSource;
@@ -57,7 +55,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import com.meteordevelopments.duels.api.folialib.task.WrappedTask;
 import com.meteordevelopments.duels.gui.configuration.GuiConfigManager;
-import java.io.IOException;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -66,7 +63,6 @@ import java.util.stream.Collectors;
 @SuppressWarnings("deprecation")
 public class DuelsPlugin extends JavaPlugin implements Duels, LogSource {
 
-    private static final int BSTATS_ID = 20778;
     private static final String SPIGOT_INSTALLATION_URL = "https://www.spigotmc.org/wiki/spigot-installation/";
     @Getter
     private UpdateManager updateManager;
@@ -81,8 +77,6 @@ public class DuelsPlugin extends JavaPlugin implements Duels, LogSource {
     private final Map<String, String> commandKeyMap = new HashMap<>();
     private final List<Listener> registeredListeners = new ArrayList<>();
     private int lastLoad;
-    @Getter
-    private LogManager logManager;
     @Getter
     private Config configuration;
     @Getter
@@ -129,7 +123,7 @@ public class DuelsPlugin extends JavaPlugin implements Duels, LogSource {
     private ValidatorManager validatorManager;
     @Getter
     private CommandsConfig commandsConfig;
-    private static final Logger LOGGER = Logger.getLogger("[Duels-Optimised]");
+    private static final Logger LOGGER = Logger.getLogger("[Duels]");
 
     @Override
     public void onEnable() {
@@ -143,7 +137,6 @@ public class DuelsPlugin extends JavaPlugin implements Duels, LogSource {
 
         long start = System.currentTimeMillis();
 
-        loadLogManager();
         initLoadables();
         registerAllCommands();
         loadExtensions();
@@ -151,19 +144,14 @@ public class DuelsPlugin extends JavaPlugin implements Duels, LogSource {
 
         long end = System.currentTimeMillis();
         sendMessage("&2Successfully enabled Duels in " + CC.getTimeDifferenceAndColor(start, end) + "&a.");
-        checkForUpdatesAndMetrics();
+        checkForUpdates();
     }
 
     @Override
     public void onDisable() {
         final long start = System.currentTimeMillis();
-        long last = start;
-        logManager.debug("onDisable start -> " + start + "\n");
         unload();
-        logManager.debug("unload done (took " + Math.abs(last - (last = System.currentTimeMillis())) + "ms)");
         Log.clearSources();
-        logManager.debug("Log#clearSources done (took " + Math.abs(last - System.currentTimeMillis()) + "ms)");
-        logManager.handleDisable();
         instance = null;
         sendMessage("&2Disable process took " + (System.currentTimeMillis() - start) + "ms.");
     }
@@ -176,10 +164,7 @@ public class DuelsPlugin extends JavaPlugin implements Duels, LogSource {
             final String name = loadable.getClass().getSimpleName();
 
             try {
-                final long now = System.currentTimeMillis();
-                logManager.debug("Starting load of " + name + " at " + now);
                 loadable.handleLoad();
-                logManager.debug(name + " has been loaded. (took " + (System.currentTimeMillis() - now) + "ms)");
                 lastLoad = loadables.indexOf(loadable);
             } catch (Exception ex) {
                 // Print the stacktrace to help with debugging
@@ -220,10 +205,7 @@ public class DuelsPlugin extends JavaPlugin implements Duels, LogSource {
                     continue;
                 }
 
-                final long now = System.currentTimeMillis();
-                logManager.debug("Starting unload of " + name + " at " + now);
                 loadable.handleUnload();
-                logManager.debug(name + " has been unloaded. (took " + (System.currentTimeMillis() - now) + "ms)");
             } catch (Exception ex) {
                 sendMessage("&c&lThere was an error while unloading " + name + "! If you believe this is an issue from the plugin, please contact the developer.");
                 return false;
@@ -328,7 +310,7 @@ public class DuelsPlugin extends JavaPlugin implements Duels, LogSource {
                 continue;
             }
             pc.setAliases(command.getAliases());
-            pc.setDescription("Duels Optimised command: " + command.getName());
+            pc.setDescription("Duels command: " + command.getName());
             command.register(pc);
 
             // Register with CommandMap
@@ -369,15 +351,11 @@ public class DuelsPlugin extends JavaPlugin implements Duels, LogSource {
                     clazz = clazz.getSuperclass();
                 } catch (Throwable t) {
                     // Log only severe issues, not field not found
-                    if (!(t instanceof NoSuchFieldException)) {
-                        logManager.debug("Failed to access field '" + fieldName + "': " + t.getMessage());
-                    }
                 }
             }
         }
         
-        // Commands should still work via CommandMap.register(), so just debug log this
-        logManager.debug("Could not access knownCommands map - commands will still work via CommandMap.register()");
+        // Commands should still work via CommandMap.register()
         return null;
     }
 
@@ -614,7 +592,7 @@ public class DuelsPlugin extends JavaPlugin implements Duels, LogSource {
     }
 
     public static String getPrefix() {
-        return ChatColor.translateAlternateColorCodes('&', "&b&lDuels Optimised &7» ");
+        return ChatColor.translateAlternateColorCodes('&', "&b&lDuels &7» ");
     }
 
     public static void sendMessage(String message) {
@@ -623,53 +601,20 @@ public class DuelsPlugin extends JavaPlugin implements Duels, LogSource {
 
     private void sendBanner(){
         String[] banner = {
-                "╔═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗",
-                "║  ██████╗ ██╗   ██╗███████╗██╗     ███████╗     ██████╗ ██████╗ ████████╗██╗███╗   ███╗██╗███████╗███████╗██████╗  ║",
-                "║  ██╔══██╗██║   ██║██╔════╝██║     ██╔════╝    ██╔═══██╗██╔══██╗╚══██╔══╝██║████╗ ████║██║██╔════╝██╔════╝██╔══██╗ ║",
-                "║  ██║  ██║██║   ██║█████╗  ██║     ███████╗    ██║   ██║██████╔╝   ██║   ██║██╔████╔██║██║███████╗█████╗  ██║  ██║ ║",
-                "║  ██║  ██║██║   ██║██╔══╝  ██║     ╚════██║    ██║   ██║██╔═══╝    ██║   ██║██║╚██╔╝██║██║╚════██║██╔══╝  ██║  ██║ ║",
-                "║  ██████╔╝╚██████╔╝███████╗███████╗███████║    ╚██████╔╝██║        ██║   ██║██║ ╚═╝ ██║██║███████║███████╗██████╔╝ ║",
-                "║  ╚═════╝  ╚═════╝ ╚══════╝╚══════╝╚══════╝     ╚═════╝ ╚═╝        ╚═╝   ╚═╝╚═╝     ╚═╝╚═╝╚══════╝╚══════╝╚═════╝  ║",
-                "╚═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝"
+                "╔═════════════════════════════════════════════╗",
+                "║  ██████╗ ██╗   ██╗███████╗██╗     ███████╗  ║",
+                "║  ██╔══██╗██║   ██║██╔════╝██║     ██╔════╝  ║",
+                "║  ██║  ██║██║   ██║█████╗  ██║     ███████╗  ║",
+                "║  ██║  ██║██║   ██║██╔══╝  ██║     ╚════██║  ║",
+                "║  ██████╔╝╚██████╔╝███████╗███████╗███████║  ║",
+                "║  ╚═════╝  ╚═════╝ ╚══════╝╚══════╝╚══════╝  ║",
+                "╚═════════════════════════════════════════════╝"
         };
 
         for (String lines : banner){
             Bukkit.getConsoleSender().sendMessage(CC.translate("&a"+ lines));
         }
 
-    }
-
-    private void loadLogManager(){
-        long start = System.currentTimeMillis();
-
-        sendMessage("&eStarting to load log manager");
-        try {
-            logManager = new LogManager(this);
-        } catch (IOException ex) {
-            sendMessage("&c&lCould not load LogManager. Please contact the developer.");
-
-            LOGGER.log(Level.SEVERE, "Could not load LogManager. Please contact the developer.", ex);
-            // Manually print the stacktrace since Log#error only prints errors to non-plugin log sources.
-
-            getServer().getPluginManager().disablePlugin(this);
-            return;
-        }
-
-        Log.addSource(logManager);
-        logManager.debug("onEnable start -> " + System.currentTimeMillis() + "\n");
-
-        try {
-            Class.forName("org.spigotmc.SpigotConfig");
-        } catch (ClassNotFoundException ex) {
-            sendMessage("&c&l================= *** DUELS LOAD FAILURE *** =================");
-            sendMessage("&c&lDuels requires a spigot server to run, but this server was not running on spigot!");
-            sendMessage("&c&lTo run your server on spigot, follow this guide: " + SPIGOT_INSTALLATION_URL);
-            sendMessage("&c&lSpigot is compatible with CraftBukkit/Bukkit plugins.");
-            sendMessage("&c&l================= *** DUELS LOAD FAILURE *** =================");
-            getServer().getPluginManager().disablePlugin(this);
-        }
-
-        sendMessage("&dSuccessfully loaded Log Manager in &f[" + CC.getTimeDifferenceAndColor(start, System.currentTimeMillis()) + "&f]");
     }
 
     private void initLoadables() {
@@ -752,9 +697,7 @@ public class DuelsPlugin extends JavaPlugin implements Duels, LogSource {
         sendMessage("&dSuccessfully loaded pre-listeners in &f[" + CC.getTimeDifferenceAndColor(start, System.currentTimeMillis()) + "&f]");
     }
 
-    private void checkForUpdatesAndMetrics() {
-        new Metrics(this, BSTATS_ID);
-
+    private void checkForUpdates() {
         if (!configuration.isCheckForUpdates()) {
             return;
         }
